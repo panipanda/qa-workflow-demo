@@ -31,7 +31,7 @@ Two independent analysis stages run concurrently, then a planner and generator u
 Requirements: Node.js 20+, Python 3.10+. Install the pinned Playwright dependency and Chromium.
 
 ```bash
-npm install
+npm ci
 npx playwright install chromium
 npm run test:unit
 python -m unittest discover -s tests -v
@@ -64,6 +64,7 @@ In Claude Code, the `/agent-regression` skill guides the workflow. The equivalen
 
 - [Acceptance criteria and regression plan](specs/time-entry-sync.md) — requirement-to-test traceability, oracles and uncovered risks.
 - [TypeScript Playwright specs](e2e/time-entries.spec.ts) — API and browser testing of actual product behaviour.
+- [Recorded CI evidence](examples/ci-evidence.md) — actual results, two detected faults, and infrastructure triage.
 - [CI runs](https://github.com/panipanda/qa-workflow-demo/actions) — pull-request, push and nightly verification with retained evidence.
 - [Shared verification standard](docs/verification-standard.md) — separation of central QA/tooling and product-team ownership, manual test retirement, metrics and permission boundaries.
 - [Original offline checkout example](examples/review.md) — requirements review, traceability and approval-bound test-management export (`python qa_demo.py prepare`).
