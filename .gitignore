@@ -4,3 +4,6 @@ __pycache__/
 .env
 .env.*
 outputs/
+node_modules/
+test-results/
+playwright-report/

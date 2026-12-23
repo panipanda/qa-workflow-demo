@@ -1,0 +1,2 @@
+# Playwright generator
+Given the reviewed reference spec, proposed plan and public demo API contract, draft a complete TypeScript Playwright spec as raw code. Use @playwright/test, unique worker IDs, deterministic UTC timestamps, role/label selectors and API assertions. Make state and data assertions meaningful, and avoid sleeps, retries, global shared data and conditionally skipping assertions. Do not weaken expected outcomes to match implementation. The output is an unreviewed candidate and must never execute automatically.
