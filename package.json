@@ -7,6 +7,8 @@
     "test:unit": "node --test unit/*.test.mjs",
     "test:e2e": "playwright test",
     "test:regression": "node scripts/regression.mjs",
+    "test:shelter": "playwright test -c shelter.config.ts",
+    "test:render": "playwright test -c shelter.config.ts --project=render",
     "start": "node app/server.mjs"
   },
   "devDependencies": {
