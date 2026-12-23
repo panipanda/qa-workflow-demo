@@ -4,7 +4,7 @@ import tempfile
 import threading
 import unittest
 
-from scripts.agent_loop import run_plan, triage_packet, replay
+from scripts.agent_loop import run_plan, shelter_packet
 
 
 class AgentLoopTests(unittest.TestCase):
@@ -40,25 +40,18 @@ class AgentLoopTests(unittest.TestCase):
             self.assertNotIn("generator", seen)
             self.assertEqual(json.loads((out / "manifest.json").read_text())["status"], "failed")
 
-    def test_replay_is_labelled(self):
+    def test_manifest_identifies_shelter_and_unreviewed_output(self):
         with tempfile.TemporaryDirectory() as folder:
-            result = run_plan(replay, "replay", Path(folder))
-            self.assertEqual(result["backend"], "replay")
-            self.assertIn("not live AI", result["note"])
+            result = run_plan(lambda role, content: "draft", "mock", Path(folder))
+            self.assertEqual(result["project"], "shelter")
+            self.assertEqual(result["backend"], "mock")
+            self.assertIn("no test was executed", result["note"])
 
-    def test_triage_only_sends_allowlisted_assertion_lines(self):
-        report = {"baseline": {}, "seededFaults": [], "recommendation": "review-required", "evidence": {
-            "baseline": {"exitCode": 1, "globalErrors": 0, "tests": [{
-                "title": "R-2a", "outcome": "unexpected", "attempts": [{
-                    "status": "failed", "durationMs": 100, "errors": [
-                        "at /private/home/file.ts\nExpected: 200\nReceived: 201"
-                    ]
-                }]
-            }]}
-        }}
-        packet = triage_packet(report)
-        self.assertIn("Expected: 200", packet)
-        self.assertNotIn("/private/home", packet)
+    def test_global_error_without_cases_is_triageable(self):
+        result = json.loads(shelter_packet({"suites": [], "errors": [{"message": "PRIVATE"}]}))
+        self.assertEqual(result["cases"], [])
+        self.assertEqual(result["globalErrors"], 1)
+        self.assertNotIn("PRIVATE", json.dumps(result))
 
 
 if __name__ == "__main__":

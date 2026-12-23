@@ -1,11 +1,16 @@
-name: Shelter admin and public catalogue
-on: [push, pull_request, workflow_dispatch]
+name: Pro Anima QA
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * *'
 permissions:
   contents: read
 jobs:
   shelter:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -16,6 +21,9 @@ jobs:
           ref: 980c53ca02b2ffa3925d2cedd9f02fee53333ec4
           path: shelter-volunteer
           persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -23,12 +31,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify orchestration (mocked model providers)
+        run: npm run test:unit
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:shelter
+      - name: Verify Pro Anima (three repetitions)
+        run: npm run test:regression
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: shelter-report
           path: outputs/shelter/report.json
-          retention-days: 7
+          retention-days: 14

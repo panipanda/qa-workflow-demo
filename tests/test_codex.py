@@ -24,20 +24,18 @@ class CodexTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             codex("risk", "sample data")
 
-    def test_project_inputs(self):
-        for project in ("shelter", "time"):
-            seen = {}
-            def fake(role, evidence):
-                seen[role] = evidence
-                return "sample " + role
-            with tempfile.TemporaryDirectory() as out:
-                run_plan(fake, "mock", Path(out), project)
-                self.assertNotIn("Regression plan (reviewed reference)", seen["planner"])
-                self.assertIn("sample planner", seen["generator"])
-                self.assertEqual("devAdmin" in seen["generator"], project == "shelter")
-                self.assertNotIn("dev-password", seen["requirements"])
-        with self.assertRaises(ValueError):
-            run_plan(fake, "replay", project="shelter")
+    def test_shelter_inputs_and_generator_contract(self):
+        seen = {}
+        def fake(role, evidence):
+            seen[role] = evidence
+            return "sample " + role
+        with tempfile.TemporaryDirectory() as out:
+            run_plan(fake, "mock", Path(out))
+            self.assertIn("Pro Anima", seen["requirements"])
+            self.assertIn("sample planner", seen["generator"])
+            self.assertIn("devAdmin", seen["generator"])
+            self.assertNotIn("dev-password", seen["requirements"])
+            self.assertNotIn("dev-password", seen["planner"])
 
     def test_shelter_triage_omits_raw_data(self):
         attempt = {"status": "failed", "errors": [{"message": "Timeout PRIVATE"}]}

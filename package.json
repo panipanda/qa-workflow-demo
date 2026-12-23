@@ -1,15 +1,14 @@
 {
   "name": "qa-workflow-demo",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test:unit": "node --test unit/*.test.mjs",
-    "test:e2e": "playwright test",
-    "test:regression": "node scripts/regression.mjs",
+    "test": "npm run test:shelter",
+    "test:unit": "python -m unittest discover -s tests -v",
     "test:shelter": "playwright test -c shelter.config.ts",
-    "test:render": "playwright test -c shelter.config.ts --project=render",
-    "start": "node app/server.mjs"
+    "test:regression": "npm run test:shelter -- --repeat-each=3",
+    "test:render": "playwright test -c shelter.config.ts --project=render"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1"
