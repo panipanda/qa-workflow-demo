@@ -1,0 +1,15 @@
+{
+  "name": "qa-workflow-demo",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:unit": "node --test unit/*.test.mjs",
+    "test:e2e": "playwright test",
+    "test:regression": "node scripts/regression.mjs",
+    "start": "node app/server.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
+  }
+}

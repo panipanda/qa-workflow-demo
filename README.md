@@ -1,61 +1,74 @@
-# QA Workflow Demo
+# AI-first QA workflow demo
 
-A small, runnable example of AI-assisted change impact analysis and test design, inspired by my day-to-day QA workflow.
+A runnable portfolio example of a shared AI-assisted QA workflow: requirements and change impact analysis, risk-based test planning, Playwright regression, mutation probes and failure triage.
 
-The demo uses a fictional checkout feature and synthetic Jira, specification, Git diff and test-management data. It does not contain production code, credentials or employer data.
+[![QA regression](https://github.com/panipanda/qa-workflow-demo/actions/workflows/tests.yml/badge.svg)](https://github.com/panipanda/qa-workflow-demo/actions/workflows/tests.yml)
+
+**Scenario:** a fictional workforce app syncs time entries after reconnecting. A lost response can trigger retries; duplicate or overlapping time entries must not inflate recorded hours.
+
+Everything is synthetic. No employer code, data, credentials or live integrations.
 
 ## Workflow
 
-1. **Prepare evidence:** collect requirements, current behaviour, implementation changes and existing test cases into one review packet.
-2. **Analyse:** use Claude Code to identify requirement conflicts, risks, missing scenarios and outdated coverage.
-3. **Review:** check the proposed tests, source references, expected results and open questions.
-4. **Publish:** explicitly approve the exact proposal before writing to the local test-management export.
+```mermaid
+flowchart TD
+  E[Acceptance criteria + change diff] --> A[Requirements analyst]
+  E --> B[Risk analyst]
+  A --> P[Playwright planner]
+  B --> P
+  P --> G[Generator: unreviewed candidate]
+  G --> H[Human review in Git]
+  H --> T[Reviewed Playwright specs]
+  T --> C[CI: baseline + seeded fault probes]
+  C --> R[Failure triage / proposed fix]
+  R --> H
+```
 
-The AI handles interpretation and test design. Python handles deterministic checks, traceability and the write gate. Coverage links are not evidence that a test has passed.
+Two independent analysis stages run concurrently, then a planner and generator use their outputs. The [agent runner](scripts/agent_loop.py) supports a real Claude Code backend or a clearly labelled offline replay; the generated candidate is never executed automatically.
 
-## Try it
+## Run the demo
 
-Requires Python 3.10+; no external packages, credentials or network calls for the local demo.
+Requirements: Node.js 20+, Python 3.10+. Install the pinned Playwright dependency and Chromium.
 
 ```bash
-python qa_demo.py prepare
-python qa_demo.py review examples/proposal.json
+npm ci
+npx playwright install chromium
+npm run test:unit
 python -m unittest discover -s tests -v
+npm run test:regression
 ```
 
-The review prints an approval digest. After reviewing the proposal, copy that digest into:
+The regression runner starts the local [demo app](app/), runs the reviewed TypeScript suite three times, and then runs two targeted tests against real seeded faults. A failed mutation probe only counts as detection when the intended assertion fails. The runner produces JSON/HTML reports, failure traces and a compact triage input under `outputs/regression/`.
+
+Run only the happy-path and negative regression suite: `npm run test:e2e`. Open the local product manually: `npm start` and visit http://127.0.0.1:4173.
+
+## Agent workflow
 
 ```bash
-python qa_demo.py publish examples/proposal.json --approve <digest>
+# Offline reference — reproducible without a model
+python scripts/agent_loop.py plan --backend replay
+
+# Live agents — requires authenticated Claude Code CLI and network access
+python scripts/agent_loop.py plan --backend claude
+
+# After the reviewed suite has run
+python scripts/agent_loop.py triage --backend replay
+python scripts/agent_loop.py triage --backend claude
 ```
 
-This creates `outputs/reviewed-test-cases.json`. The original test inventory is never overwritten. A changed proposal or evidence snapshot requires a new review and approval.
+Each stage records input/output hashes, start/end times and backend in `outputs/agent-run/manifest.json`. Compare the [reference outputs](examples/agent-reference/) with new proposals. Review all generated scenarios, expected results and code before copying any candidate into `e2e/`. The live backend sends only synthetic allowlisted evidence to Claude and disables tool/MCP access. It fails explicitly when unavailable, never silently substitutes replay.
 
-### Use with Claude Code
+In Claude Code, the `/agent-regression` skill guides the workflow. The equivalent Playwright-provided planner/generator/healer definitions can be initialized with `npx playwright init-agents --loop=claude`; this demo uses its own policy-controlled role prompts.
 
-Open this repository in Claude Code and invoke the included `change-impact` skill:
+## Evidence and decisions
 
-```text
-/change-impact
-```
+- [Acceptance criteria and regression plan](specs/time-entry-sync.md) — requirement-to-test traceability, oracles and uncovered risks.
+- [TypeScript Playwright specs](e2e/time-entries.spec.ts) — API and browser testing of actual product behaviour.
+- [Recorded CI evidence](examples/ci-evidence.md) — actual results, two detected faults, and infrastructure triage.
+- [CI runs](https://github.com/panipanda/qa-workflow-demo/actions) — pull-request, push and nightly verification with retained evidence.
+- [Shared verification standard](docs/verification-standard.md) — separation of central QA/tooling and product-team ownership, manual test retirement, metrics and permission boundaries.
+- [Original offline checkout example](examples/review.md) — requirements review, traceability and approval-bound test-management export (`python qa_demo.py prepare`).
 
-The skill prepares the evidence and drafts a proposal for review. It must not publish without explicit human approval. The included [reference proposal](examples/proposal.json) is a curated offline example, not a recorded model run.
+**Human review:** requirements authority, business rules, risk priorities, assertions and test data, generated code, failure interpretation, and release decision. A generated test is not accepted merely because it compiles or passes. A failed business assertion must not be automatically weakened by a healer.
 
-## Walkthrough
-
-[View the sample review](examples/review.md) or inspect the [synthetic inputs](fixtures/checkout.json).
-
-The change introduces a retry after a payment timeout. The implementation excerpt appears to generate a new idempotency key and mark the payment as failed immediately, contrary to the revised specification. The review flags both as potential defects, identifies obsolete and missing coverage, and proposes API-level tests for duplicate charges and uncertain payment state.
-
-## What I review
-
-- Requirement authority, ambiguities and implementation assumptions.
-- Business impact, test data, test oracles and the right test layer.
-- Actual application behaviour and API evidence before filing defects.
-- Test changes and residual release risks before approving publication.
-
-## Integration boundary
-
-In a real project, Jira/Confluence, Figma, Git and Allure TestOps adapters provide the evidence and persist approved changes. This demo deliberately replaces live integrations with local fixtures and an export. It demonstrates the workflow and guardrails, not a production integration.
-
-Built for a portfolio demonstration. The original project-specific toolkit is not included.
+The reviewed suite and offline reference are curated examples, not a claimed recorded Claude run. The live Claude backend requires an existing login. CI does not require model credentials. Production Jira, Confluence, Figma, Allure and staging integrations, distributed concurrency and actual cross-team adoption are outside the scope of this demo.
