@@ -6,14 +6,17 @@ test('S2 draft → publish → withdraw across three public locales', async ({ p
   await page.context().route('**/*', route =>
     new URL(route.request().url()).origin === local ? route.continue() : route.abort());
   const visitor = await browser.newContext({ baseURL: local, serviceWorkers: 'block' });
-  const names = { ru: 'Кот Кварц', en: 'Qaquartz', sr: 'Mačak Kvarc' };
+  // Independent fixtures for repeated executions in the same disposable database.
+  const suffix = String(test.info().repeatEachIndex).replace(/\d/g, digit => String.fromCharCode(97 + Number(digit)));
+  const names = { ru: 'Кот Кварц', en: 'Qaquartz' + suffix, sr: 'Mačak Kvarc' };
+  const slug = names.en.toLowerCase();
   async function checkPublic(visible: boolean) {
     for (const [lang, name] of Object.entries(names)) {
       const list = '/' + lang + '/cats';
       const catalogue = await visitor.request.get(list, { maxRedirects: 0 });
       expect(catalogue.status(), list).toBe(200);
-      expect((await catalogue.text()).includes('/cats/qaquartz'), list).toBe(visible);
-      const profile = await visitor.request.get(list + '/qaquartz', { maxRedirects: 0 });
+      expect((await catalogue.text()).includes('/cats/' + slug + '"'), list).toBe(visible);
+      const profile = await visitor.request.get(list + '/' + slug, { maxRedirects: 0 });
       expect(profile.status(), lang).toBe(visible ? 200 : 404);
       if (visible) expect(await profile.text()).toContain(name);
     }

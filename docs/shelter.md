@@ -28,20 +28,20 @@ npx playwright install chromium
 npm run test:shelter
 ```
 
-Playwright launches devAdmin on loopback. The public fixture password belongs to this Gradle task. Its H2 database disappears when the process exits. Never supply production settings. CI uses the same pinned app. For an opt-in live check run `npm run test:render` after installing Playwright. It runs only S1 with GET requests for same-origin documents and stylesheets. Render cold starts can take time.
+Playwright launches devAdmin on loopback. The public fixture password belongs to this Gradle task. Its H2 database disappears when the process exits. Never supply production settings. CI uses the same pinned app and repeats the two reviewed scenarios three times with separate fixture identifiers. See the [latest CI results](https://github.com/panipanda/qa-workflow-demo/actions/workflows/shelter.yml) for the observed pass rate. For an opt-in live check run `npm run test:render` after installing Playwright. It runs only S1 with GET requests for same-origin documents and stylesheets. Render cold starts can take time.
 
 ## Run the agents
 
 Use [interactive instructions](../AGENTS.md) or an authenticated Codex CLI with the flags supported by 0.154.0. Check `codex login status` first. Model calls consume usage. No model credentials belong in CI.
 
 ```bash
-python scripts/agent_loop.py plan --project shelter --backend codex
+python scripts/agent_loop.py plan
 # Inspect outputs/agent-run/shelter/manifest.json and candidate.spec.ts.txt
 # Review the proposal in Git before moving any changes to shelter/.
 npm run test:shelter
-python scripts/agent_loop.py triage --project shelter --backend codex
+python scripts/agent_loop.py triage
 ```
 
-Requirements and risk analysis run concurrently. The planner receives both results. Only the generator receives the UI contract. Each Codex call uses a temporary directory, read-only sandbox, disabled shell, plugins and apps, and stdin. Use trusted local settings and public fixtures only. Inspect the latest manifest before relying on files from a previous run. A failed model call exits without replay.
+Requirements and risk analysis run concurrently. The planner receives both results. Only the generator receives the UI contract. Each Codex call uses a temporary directory, read-only sandbox, disabled shell, plugins and apps, and stdin. Use trusted local settings and public fixtures only. Inspect the latest manifest before relying on files from a previous run. A failed model call exits explicitly without substituting canned output. Progress is emitted to stderr, including a heartbeat during long calls. The manifest identifies completed artifacts even after a failure.
 
 Triage forwards requirement text, case IDs, outcomes, error categories and the number of global errors from the local Playwright JSON. Look at the local report for exact diagnostics. A human decides whether to change product code, test code or the environment. The Render report is separate.
