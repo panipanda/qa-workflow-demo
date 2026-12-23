@@ -1,0 +1,88 @@
+{
+  "work_item": {
+    "id": "DEMO-42",
+    "title": "Allow retry after payment timeout",
+    "source": "Synthetic Jira issue",
+    "scope": "Checkout API and web UI"
+  },
+  "requirements": [
+    {
+      "id": "R-1",
+      "revision": 1,
+      "source": "SPEC-1",
+      "text": "A successful payment creates one confirmed order."
+    },
+    {
+      "id": "R-2",
+      "revision": 2,
+      "source": "SPEC-1",
+      "text": "If the payment result is unknown after a timeout, display a pending state; do not display final failure until the provider confirms it."
+    },
+    {
+      "id": "R-3",
+      "revision": 1,
+      "source": "SPEC-1",
+      "text": "A retry of the same checkout must reuse the original idempotency key; at most one charge and one order may be created."
+    },
+    {
+      "id": "R-4",
+      "revision": 1,
+      "source": "SPEC-1",
+      "text": "When the provider eventually confirms success, reconcile the pending order and show confirmation."
+    }
+  ],
+  "evidence": [
+    {
+      "id": "SPEC-1",
+      "kind": "specification",
+      "version": "2",
+      "text": "Checkout retry specification. Retry is supported after uncertain transport failures. See requirements R-1 through R-4."
+    },
+    {
+      "id": "MAP-1",
+      "kind": "feature-map",
+      "version": "1",
+      "text": "Checkout has submitted, pending, confirmed and failed states. Existing tests mainly cover immediate provider responses. Status is visible through GET /checkout/{id}."
+    },
+    {
+      "id": "DIFF-1",
+      "kind": "implementation excerpt",
+      "version": "demo-change-01",
+      "text": "+ catch PaymentTimeout: status = FAILED; showRetry = true\\n+ onRetry: payment.start(checkoutId, generateNewKey())\\nThese excerpts are synthetic and incomplete; no runtime behaviour has been observed."
+    }
+  ],
+  "test_cases": [
+    {
+      "id": "TC-101",
+      "title": "Successful checkout",
+      "requirement_revisions": {
+        "R-1": 1
+      },
+      "priority": "high",
+      "layer": "api",
+      "preconditions": "New checkout and provider stub returns success.",
+      "steps": [
+        {
+          "action": "Submit checkout and query its status.",
+          "expected": "Confirmed status; exactly one order and one recorded charge."
+        }
+      ]
+    },
+    {
+      "id": "TC-102",
+      "title": "Timeout shows final failure",
+      "requirement_revisions": {
+        "R-2": 1
+      },
+      "priority": "high",
+      "layer": "ui",
+      "preconditions": "Provider stub times out.",
+      "steps": [
+        {
+          "action": "Submit checkout.",
+          "expected": "A final failure message with a retry button is displayed."
+        }
+      ]
+    }
+  ]
+}
