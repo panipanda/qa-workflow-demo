@@ -6,7 +6,7 @@ Can a visitor still see a withdrawn animal profile? [Follow the review](docs/she
 
 [![Shelter checks](https://github.com/panipanda/qa-workflow-demo/actions/workflows/shelter.yml/badge.svg)](https://github.com/panipanda/qa-workflow-demo/actions/workflows/shelter.yml)
 
-Use [interactive Codex](AGENTS.md) or run the CLI with an existing Codex login. No Claude subscription is needed. The CLI drafts review artifacts. GitHub Actions runs the checked-in tests independently of model availability.
+Use [interactive Codex](AGENTS.md) or run the CLI with an existing Codex login. The CLI drafts review artifacts. GitHub Actions runs the checked-in tests independently of model availability.
 
 ```bash
 python scripts/agent_loop.py plan --project shelter --backend codex
