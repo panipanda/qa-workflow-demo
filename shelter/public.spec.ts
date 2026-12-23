@@ -12,8 +12,10 @@ test('S1 Russian home links to a populated cat catalogue and profile', async ({ 
   expect((await page.goto('/ru/cats'))?.status()).toBe(200);
   const card = page.locator('a.cat-card[href^="/ru/cats/"]').first();
   await expect(card).toBeVisible();
+  const name = await card.locator('.cat-card-name').innerText();
+  expect(name.trim()).not.toBe('');
   const path = await card.getAttribute('href');
   await card.click();
   await expect(page).toHaveURL(baseURL + path);
-  await expect(page.locator('h1')).toHaveText(/\S/);
+  await expect(page.locator('h1')).toHaveText(name);
 });

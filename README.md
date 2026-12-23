@@ -1,12 +1,26 @@
 # AI-first QA workflow demo
 
+## Pro Anima · Codex and Playwright
+
+Can a visitor still see a withdrawn animal profile? [Follow the review](docs/shelter.md) from the publication rules to a browser test with separate coordinator and visitor sessions. The [real Kotlin application](https://github.com/panipanda/shelter-volunteer) runs locally with a disposable database. The [public Render site](https://shelter-volunteer.onrender.com/ru) has a separate, optional GET-only smoke check.
+
+[![Shelter checks](https://github.com/panipanda/qa-workflow-demo/actions/workflows/shelter.yml/badge.svg)](https://github.com/panipanda/qa-workflow-demo/actions/workflows/shelter.yml)
+
+Use [interactive Codex](AGENTS.md) or run the CLI with an existing Codex login. No Claude subscription is needed. The CLI drafts review artifacts. GitHub Actions runs the checked-in tests independently of model availability.
+
+```bash
+python scripts/agent_loop.py plan --project shelter --backend codex
+```
+
+## Time entry sync · controlled fault detection
+
 A runnable portfolio example of a shared AI-assisted QA workflow: requirements and change impact analysis, risk-based test planning, Playwright regression, mutation probes and failure triage.
 
 [![QA regression](https://github.com/panipanda/qa-workflow-demo/actions/workflows/tests.yml/badge.svg)](https://github.com/panipanda/qa-workflow-demo/actions/workflows/tests.yml)
 
 **Scenario:** a fictional workforce app syncs time entries after reconnecting. A lost response can trigger retries; duplicate or overlapping time entries must not inflate recorded hours.
 
-Everything is synthetic. No employer code, data, credentials or live integrations.
+The time entry example is synthetic. No employer code, data, credentials or live integrations.
 
 ## Workflow
 
@@ -48,15 +62,17 @@ Run only the happy-path and negative regression suite: `npm run test:e2e`. Open 
 # Offline reference — reproducible without a model
 python scripts/agent_loop.py plan --backend replay
 
-# Live agents — requires authenticated Claude Code CLI and network access
+# Live agents — choose an authenticated CLI
+python scripts/agent_loop.py plan --backend codex
 python scripts/agent_loop.py plan --backend claude
 
 # After the reviewed suite has run
 python scripts/agent_loop.py triage --backend replay
 python scripts/agent_loop.py triage --backend claude
+python scripts/agent_loop.py triage --backend codex
 ```
 
-Each stage records input/output hashes, start/end times and backend in `outputs/agent-run/manifest.json`. Compare the [reference outputs](examples/agent-reference/) with new proposals. Review all generated scenarios, expected results and code before copying any candidate into `e2e/`. The live backend sends only synthetic allowlisted evidence to Claude and disables tool/MCP access. It fails explicitly when unavailable, never silently substitutes replay.
+Each planning stage records input/output hashes, start/end times and backend in `outputs/agent-run/manifest.json`. Compare the [reference outputs](examples/agent-reference/) with new proposals. Review all generated scenarios, expected results and code before copying any candidate into `e2e/`. The live backend sends only synthetic allowlisted evidence to Claude and disables tool/MCP access. It fails explicitly when unavailable, never silently substitutes replay.
 
 In Claude Code, the `/agent-regression` skill guides the workflow. The equivalent Playwright-provided planner/generator/healer definitions can be initialized with `npx playwright init-agents --loop=claude`; this demo uses its own policy-controlled role prompts.
 

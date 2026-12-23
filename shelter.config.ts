@@ -15,10 +15,11 @@ export default defineConfig({
     ? [{ name: 'render', testMatch: 'public.spec.ts', use: { baseURL: 'https://shelter-volunteer.onrender.com' } }]
     : [{ name: 'local', use: { baseURL: local } }],
   webServer: live ? undefined : {
-    command: process.platform === 'win32' ? 'gradlew.bat devAdmin' : 'bash gradlew devAdmin',
+    command: process.platform === 'win32' ? 'gradlew.bat --no-daemon devAdmin' : 'bash gradlew --no-daemon devAdmin',
     cwd: './shelter-volunteer',
     url: local + '/ru',
     reuseExistingServer: false,
+    stdout: 'pipe',
     timeout: 600000,
   },
 });
