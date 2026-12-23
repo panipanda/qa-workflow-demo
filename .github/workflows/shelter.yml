@@ -1,0 +1,34 @@
+name: Shelter admin and public catalogue
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  shelter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: panipanda/shelter-volunteer
+          ref: 980c53ca02b2ffa3925d2cedd9f02fee53333ec4
+          path: shelter-volunteer
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:shelter
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shelter-report
+          path: outputs/shelter/report.json
+          retention-days: 7
